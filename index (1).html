@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #131316;
+    --surface-hover: #1a1a1f;
+    --border: #1e1e24;
+    --border-light: #2a2a32;
+    --text: #e4e4e7;
+    --text-dim: #71717a;
+    --text-muted: #52525b;
+    --accent: #22d3ee;
+    --accent-dim: rgba(34, 211, 238, 0.1);
+    --accent-glow: rgba(34, 211, 238, 0.15);
+    --green: #4ade80;
+    --green-dim: rgba(74, 222, 128, 0.1);
+    --red: #f87171;
+    --red-dim: rgba(248, 113, 113, 0.1);
+    --yellow: #fbbf24;
+    --yellow-dim: rgba(251, 191, 36, 0.1);
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-sans: 'Outfit', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Layout */
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 16px;
+    padding-bottom: 100px;
+  }
+
+  /* Header */
+  .header {
+    padding: 48px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  .header h1 {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .date-display {
+    font-family: var(--font-sans);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 8px;
+  }
+
+  .date-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .date-nav button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: all 0.15s;
+  }
+
+  .date-nav button:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+    border-color: var(--border-light);
+  }
+
+  .date-nav .today-btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    width: auto;
+    padding: 0 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px 0;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab:hover { color: var(--text-dim); }
+
+  .tab.active {
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* Sections */
+  .section {
+    display: none;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    padding-left: 2px;
+  }
+
+  /* Habit Checklist */
+  .habit-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .habit-item:hover {
+    border-color: var(--border-light);
+    background: var(--surface-hover);
+  }
+
+  .habit-item.checked {
+    border-color: rgba(74, 222, 128, 0.2);
+    background: var(--green-dim);
+  }
+
+  .habit-item .name {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text);
+  }
+
+  .habit-item.checked .name {
+    color: var(--green);
+  }
+
+  .checkbox {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .habit-item.checked .checkbox {
+    background: var(--green);
+    border-color: var(--green);
+  }
+
+  .checkbox svg {
+    width: 14px;
+    height: 14px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .habit-item.checked .checkbox svg { opacity: 1; }
+
+  /* Score Items */
+  .score-item {
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 6px;
+  }
+
+  .score-item .score-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .score-item .name {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text);
+  }
+
+  .score-value {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent);
+    min-width: 28px;
+    text-align: right;
+  }
+
+  .score-slider-wrap {
+    position: relative;
+    height: 32px;
+    display: flex;
+    align-items: center;
+  }
+
+  .score-dots {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 2px;
+  }
+
+  .score-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .score-dot:hover {
+    border-color: var(--border-light);
+    color: var(--text-dim);
+  }
+
+  .score-dot.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .score-dot.filled {
+    background: var(--accent-dim);
+    border-color: rgba(34, 211, 238, 0.3);
+  }
+
+  /* Expenses */
+  .expense-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .expense-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .input:focus {
+    border-color: var(--accent);
+  }
+
+  .input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .input-amount {
+    font-family: var(--font-mono);
+    max-width: 120px;
+  }
+
+  .btn-add {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+
+  .btn-add:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+  }
+
+  .btn-add:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .expense-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .expense-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .expense-entry .left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .expense-entry .category {
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .expense-entry .notes {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .expense-entry .amount {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--yellow);
+  }
+
+  .expense-total {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: var(--yellow-dim);
+    border: 1px solid rgba(251, 191, 36, 0.2);
+    border-radius: 10px;
+    margin-top: 8px;
+  }
+
+  .expense-total .label {
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  .expense-total .value {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--yellow);
+  }
+
+  /* Journal */
+  .journal-textarea {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.7;
+    width: 100%;
+    min-height: 280px;
+    outline: none;
+    resize: vertical;
+    transition: border-color 0.15s;
+  }
+
+  .journal-textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .journal-textarea::placeholder {
+    color: var(--text-muted);
+  }
+
+  .journal-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding: 0 4px;
+  }
+
+  .char-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Save Bar */
+  .save-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 16px;
+    background: linear-gradient(transparent, var(--bg) 30%);
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .save-bar .inner {
+    max-width: 480px;
+    margin: 0 auto;
+    pointer-events: all;
+  }
+
+  .btn-save {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 12px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-save:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px var(--accent-glow);
+  }
+
+  .btn-save:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-save.saving {
+    opacity: 0.6;
+  }
+
+  .btn-save.saved {
+    background: var(--green);
+  }
+
+  /* Status indicator */
+  .status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  .status-dot.connected { background: var(--green); }
+  .status-dot.disconnected { background: var(--red); }
+  .status-dot.pending { background: var(--yellow); }
+
+  .connection-status {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  /* Spacing */
+  .mb-20 { margin-bottom: 20px; }
+  .mb-12 { margin-bottom: 12px; }
+  .mt-24 { margin-top: 24px; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  /* Delete expense button */
+  .expense-delete {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    margin-left: 8px;
+    font-size: 16px;
+    transition: color 0.15s;
+  }
+
+  .expense-delete:hover {
+    color: var(--red);
+  }
+
+  .expense-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text);
+    z-index: 200;
+    transition: transform 0.3s ease;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.error { border-color: rgba(248, 113, 113, 0.3); color: var(--red); }
+  .toast.success { border-color: rgba(74, 222, 128, 0.3); color: var(--green); }
+
+  /* Config modal */
+  .config-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .config-overlay.show { display: flex; }
+
+  .config-modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .config-modal h2 {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .config-modal p {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+
+  .config-modal label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .config-modal .input {
+    margin-bottom: 16px;
+  }
+
+  .config-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .config-actions .btn-add { flex: 1; }
+
+  .btn-secondary {
+    background: var(--bg);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--border-light);
+    color: var(--text);
+  }
+
+  .config-link {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent);
+    cursor: pointer;
+    margin-top: 16px;
+    display: inline-block;
+    border: none;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- Config Modal -->
+<div class="config-overlay" id="configOverlay">
+  <div class="config-modal">
+    <h2>Setup</h2>
+    <p>Connect your Google Sheet. You'll need a Google Apps Script web app URL that acts as the API bridge.</p>
+    <label>Apps Script URL</label>
+    <input class="input" id="configUrl" placeholder="https://script.google.com/macros/s/..." />
+    <div class="config-actions">
+      <button class="btn-secondary" onclick="closeConfig()">Cancel</button>
+      <button class="btn-add" onclick="saveConfig()">Connect</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <header class="header">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h1>Tracker</h1>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="connection-status" id="connStatus">
+          <span class="status-dot disconnected" id="statusDot"></span>
+          <span id="statusText">offline</span>
+        </span>
+        <button class="config-link" onclick="openConfig()" style="margin:0;font-size:16px;text-decoration:none;">⚙</button>
+      </div>
+    </div>
+    <div class="date-display" id="dateDisplay"></div>
+    <div class="date-nav">
+      <button onclick="changeDate(-1)">←</button>
+      <button class="today-btn" onclick="goToday()">Today</button>
+      <button onclick="changeDate(1)">→</button>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="habits" onclick="switchTab('habits')">Habits</button>
+    <button class="tab" data-tab="expenses" onclick="switchTab('expenses')">Expenses</button>
+    <button class="tab" data-tab="journal" onclick="switchTab('journal')">Journal</button>
+  </div>
+
+  <!-- HABITS SECTION -->
+  <div class="section active" id="habits-section">
+    <div class="section-label">Checklist</div>
+    <div id="checklist-items" class="mb-20"></div>
+    
+    <div class="section-label mt-24">Scores</div>
+    <div id="score-items"></div>
+  </div>
+
+  <!-- EXPENSES SECTION -->
+  <div class="section" id="expenses-section">
+    <div class="expense-form">
+      <div class="expense-row">
+        <input class="input" id="expCategory" placeholder="Category" />
+        <input class="input input-amount" id="expAmount" placeholder="₹ 0" type="number" />
+      </div>
+      <div class="expense-row">
+        <input class="input" id="expNotes" placeholder="Notes (optional)" />
+        <button class="btn-add" id="btnAddExpense" onclick="addExpense()">Add</button>
+      </div>
+    </div>
+    
+    <div class="section-label">Today's Expenses</div>
+    <div id="expense-list"></div>
+  </div>
+
+  <!-- JOURNAL SECTION -->
+  <div class="section" id="journal-section">
+    <div class="section-label">Journal Entry</div>
+    <textarea class="journal-textarea" id="journalEntry" placeholder="How was your day..."></textarea>
+    <div class="journal-meta">
+      <span class="char-count" id="charCount">0 chars</span>
+    </div>
+  </div>
+</div>
+
+<!-- Save Bar -->
+<div class="save-bar">
+  <div class="inner">
+    <button class="btn-save" id="btnSave" onclick="saveAll()">Save to Sheet</button>
+  </div>
+</div>
+
+<script>
+  // ====== STATE ======
+  const HABITS_CHECKLIST = ['reading', 'exercise', 'sleep on time', 'no junk food'];
+  const HABITS_SCORES = ['mood', 'anger', 'day_rating', 'focus'];
+
+  let currentDate = new Date();
+  let state = {
+    habits: {},
+    scores: {},
+    expenses: [],
+    journal: ''
+  };
+
+  // ====== CONFIG ======
+  function getApiUrl() {
+    return localStorage.getItem('tracker_api_url') || '';
+  }
+
+  function openConfig() {
+    document.getElementById('configOverlay').classList.add('show');
+    document.getElementById('configUrl').value = getApiUrl();
+  }
+
+  function closeConfig() {
+    document.getElementById('configOverlay').classList.remove('show');
+  }
+
+  function saveConfig() {
+    const url = document.getElementById('configUrl').value.trim();
+    if (url) {
+      localStorage.setItem('tracker_api_url', url);
+      closeConfig();
+      updateConnectionStatus(true);
+      showToast('Connected', 'success');
+      loadFromSheet();
+    }
+  }
+
+  function updateConnectionStatus(connected) {
+    const dot = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    if (connected) {
+      dot.className = 'status-dot connected';
+      text.textContent = 'connected';
+    } else {
+      dot.className = 'status-dot disconnected';
+      text.textContent = 'offline';
+    }
+  }
+
+  // ====== DATE ======
+  function formatDate(d) {
+    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  }
+
+  function getDateKey(d) {
+    return d.toISOString().split('T')[0];
+  }
+
+  function updateDateDisplay() {
+    document.getElementById('dateDisplay').textContent = formatDate(currentDate);
+  }
+
+  function changeDate(delta) {
+    currentDate.setDate(currentDate.getDate() + delta);
+    updateDateDisplay();
+    loadState();
+  }
+
+  function goToday() {
+    currentDate = new Date();
+    updateDateDisplay();
+    loadState();
+  }
+
+  // ====== TABS ======
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(`${tab}-section`).classList.add('active');
+  }
+
+  // ====== RENDER HABITS ======
+  function renderChecklist() {
+    const container = document.getElementById('checklist-items');
+    container.innerHTML = HABITS_CHECKLIST.map(habit => {
+      const checked = state.habits[habit] === true;
+      return `
+        <div class="habit-item ${checked ? 'checked' : ''}" onclick="toggleHabit('${habit}')">
+          <span class="name">${habit}</span>
+          <div class="checkbox">
+            <svg viewBox="0 0 14 14" fill="none" stroke="#0a0a0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="2.5 7 5.5 10.5 11.5 3.5"/>
+            </svg>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderScores() {
+    const container = document.getElementById('score-items');
+    container.innerHTML = HABITS_SCORES.map(item => {
+      const val = state.scores[item] || 0;
+      const dots = Array.from({length: 10}, (_, i) => {
+        const n = i + 1;
+        const active = n === val;
+        const filled = n <= val;
+        return `<div class="score-dot ${active ? 'active' : ''} ${filled && !active ? 'filled' : ''}" onclick="setScore('${item}', ${n})">${n}</div>`;
+      }).join('');
+      return `
+        <div class="score-item">
+          <div class="score-header">
+            <span class="name">${item.replace('_', ' ')}</span>
+            <span class="score-value">${val || '–'}</span>
+          </div>
+          <div class="score-slider-wrap">
+            <div class="score-dots">${dots}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function toggleHabit(name) {
+    state.habits[name] = !state.habits[name];
+    saveLocal();
+    renderChecklist();
+  }
+
+  function setScore(name, val) {
+    state.scores[name] = val;
+    saveLocal();
+    renderScores();
+  }
+
+  // ====== EXPENSES ======
+  function addExpense() {
+    const cat = document.getElementById('expCategory').value.trim();
+    const amt = parseFloat(document.getElementById('expAmount').value);
+    const notes = document.getElementById('expNotes').value.trim();
+
+    if (!cat || isNaN(amt) || amt <= 0) {
+      showToast('Enter category & amount', 'error');
+      return;
+    }
+
+    state.expenses.push({ category: cat, amount: amt, notes: notes });
+    saveLocal();
+    renderExpenses();
+
+    document.getElementById('expCategory').value = '';
+    document.getElementById('expAmount').value = '';
+    document.getElementById('expNotes').value = '';
+  }
+
+  function removeExpense(idx) {
+    state.expenses.splice(idx, 1);
+    saveLocal();
+    renderExpenses();
+  }
+
+  function renderExpenses() {
+    const container = document.getElementById('expense-list');
+    if (state.expenses.length === 0) {
+      container.innerHTML = '<div class="empty-state">No expenses logged</div>';
+      return;
+    }
+
+    const total = state.expenses.reduce((s, e) => s + e.amount, 0);
+    container.innerHTML = state.expenses.map((e, i) => `
+      <div class="expense-entry">
+        <div class="left">
+          <span class="category">${e.category}</span>
+          ${e.notes ? `<span class="notes">${e.notes}</span>` : ''}
+        </div>
+        <div class="expense-right">
+          <span class="amount">₹${e.amount.toLocaleString()}</span>
+          <button class="expense-delete" onclick="removeExpense(${i})">×</button>
+        </div>
+      </div>
+    `).join('') + `
+      <div class="expense-total">
+        <span class="label">Total</span>
+        <span class="value">₹${total.toLocaleString()}</span>
+      </div>
+    `;
+  }
+
+  // ====== JOURNAL ======
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('journalEntry').addEventListener('input', function() {
+      state.journal = this.value;
+      document.getElementById('charCount').textContent = this.value.length + ' chars';
+      saveLocal();
+    });
+  });
+
+  // ====== LOCAL STORAGE ======
+  function getStorageKey() {
+    return `tracker_${getDateKey(currentDate)}`;
+  }
+
+  function saveLocal() {
+    localStorage.setItem(getStorageKey(), JSON.stringify(state));
+  }
+
+  function loadState() {
+    const saved = localStorage.getItem(getStorageKey());
+    if (saved) {
+      state = JSON.parse(saved);
+    } else {
+      state = {
+        habits: {},
+        scores: {},
+        expenses: [],
+        journal: ''
+      };
+    }
+    renderAll();
+  }
+
+  function renderAll() {
+    renderChecklist();
+    renderScores();
+    renderExpenses();
+    document.getElementById('journalEntry').value = state.journal || '';
+    document.getElementById('charCount').textContent = (state.journal || '').length + ' chars';
+  }
+
+  // ====== GOOGLE SHEETS SYNC ======
+  async function saveAll() {
+    const btn = document.getElementById('btnSave');
+    const apiUrl = getApiUrl();
+
+    if (!apiUrl) {
+      openConfig();
+      return;
+    }
+
+    btn.textContent = 'Saving...';
+    btn.classList.add('saving');
+    btn.disabled = true;
+
+    const dateKey = getDateKey(currentDate);
+
+    const payload = {
+      action: 'save',
+      date: dateKey,
+      habits: HABITS_CHECKLIST.map(h => ({
+        name: h,
+        type: 'checklist',
+        value: state.habits[h] ? 'done' : 'skipped'
+      })),
+      scores: HABITS_SCORES.map(s => ({
+        name: s,
+        type: 'score',
+        value: state.scores[s] || 0
+      })),
+      expenses: state.expenses.map(e => ({
+        category: e.category,
+        amount: e.amount,
+        notes: e.notes || ''
+      })),
+      journal: state.journal || ''
+    };
+
+    try {
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        btn.textContent = 'Saved ✓';
+        btn.classList.remove('saving');
+        btn.classList.add('saved');
+        showToast('Synced to Google Sheet', 'success');
+      } else {
+        throw new Error('Failed');
+      }
+    } catch (err) {
+      btn.textContent = 'Error – Retry';
+      btn.classList.remove('saving');
+      showToast('Sync failed – check connection', 'error');
+    }
+
+    setTimeout(() => {
+      btn.textContent = 'Save to Sheet';
+      btn.classList.remove('saved');
+      btn.disabled = false;
+    }, 2000);
+  }
+
+  async function loadFromSheet() {
+    const apiUrl = getApiUrl();
+    if (!apiUrl) return;
+
+    try {
+      const dateKey = getDateKey(currentDate);
+      const res = await fetch(`${apiUrl}?action=load&date=${dateKey}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.found) {
+          // Merge sheet data into local state
+          if (data.habits) {
+            data.habits.forEach(h => {
+              if (h.type === 'checklist') state.habits[h.name] = h.value === 'done';
+              if (h.type === 'score') state.scores[h.name] = parseInt(h.value) || 0;
+            });
+          }
+          if (data.expenses) state.expenses = data.expenses;
+          if (data.journal) state.journal = data.journal;
+          saveLocal();
+          renderAll();
+        }
+      }
+    } catch (e) {
+      // Silent fail on load
+    }
+  }
+
+  // ====== TOAST ======
+  function showToast(msg, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = `toast ${type || ''} show`;
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+
+  // ====== INIT ======
+  updateDateDisplay();
+  loadState();
+  if (getApiUrl()) {
+    updateConnectionStatus(true);
+    loadFromSheet();
+  }
+</script>
+
+</body>
+</html>
